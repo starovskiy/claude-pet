@@ -34,9 +34,9 @@ def work_area():
 
 
 # ---------------------------------------------------------------- constants
-W, H = 150, 140
+W, H = 150, 152
 LABEL_H = 46                      # top strip reserved for the usage panel
-FW, FH = W, H - LABEL_H           # figure box (150 x 94)
+FW, FH = W, H - LABEL_H           # figure box (150 x 106: extra headroom for the Santa hat)
 GROUND = FH - 3
 KEY = "#010203"                   # transparent colour
 INK = "#1a1a1a"
@@ -108,6 +108,38 @@ class Ctx:
         self.hd.ellipse(box, fill=255)
         self.heads.append(hc)
 
+    def hat(self, hc, u, pr, rx, ry, droop):
+        """Santa hat on the head. u = 'up' unit vector of the head, pr = across, droop = sideways tip offset."""
+        d, sc = self.d, self.sc
+
+        def pt(a, b):                      # a along u from head centre, b along pr
+            return (hc[0] + u[0] * a + pr[0] * b, hc[1] + u[1] * a + pr[1] * b)
+
+        hw = rx * 1.08
+        base = ry * 0.50
+        top = base + 2.0
+        tip = pt(top + 11.0, droop)
+        c0, c1 = pt(top, -hw * 0.92), pt(top, hw * 0.92)
+        ctl = pt(top + 12.0, droop * 0.25)
+        cone = [c0]
+        for k in range(1, 12):
+            t = k / 12
+            cone.append(((1 - t) ** 2 * c0[0] + 2 * (1 - t) * t * ctl[0] + t * t * tip[0],
+                         (1 - t) ** 2 * c0[1] + 2 * (1 - t) * t * ctl[1] + t * t * tip[1]))
+        cone.append(tip)
+        back = []
+        for k in range(11, 0, -1):
+            t = k / 12
+            back.append(((1 - t) ** 2 * c1[0] + 2 * (1 - t) * t * ctl[0] + t * t * tip[0],
+                         (1 - t) ** 2 * c1[1] + 2 * (1 - t) * t * ctl[1] + t * t * tip[1]))
+        poly = [sc(q) for q in cone + [tip] + back[::-1] + [c1]]
+        d.polygon(poly, fill=(226, 36, 48, 255), outline=C_INK, width=int(1.2 * SS))
+        band = [sc(pt(base - 1.8, -hw)), sc(pt(base - 1.8, hw)), sc(pt(top + 1.0, hw)), sc(pt(top + 1.0, -hw))]
+        d.polygon(band, fill=C_WHITE, outline=C_INK, width=int(1.2 * SS))
+        r = 3.4 * SS
+        x, y = sc(pt(top + 11.0 - 1.5, droop))
+        d.ellipse((x - r, y - r, x + r, y + r), fill=C_WHITE, outline=C_INK, width=int(1.2 * SS))
+
     def finish(self):
         """Overlay web patterns and return the RGB image on the transparent key colour."""
         size, im = self.size, self.im
@@ -157,7 +189,7 @@ def render(pose, blink=False):
     lean = pose["lean"]
     legs = [pose["leg_far"], pose["leg_near"]]
     if pose.get("air"):
-        hip = (FW / 2 - 4, 52.0)
+        hip = (FW / 2 - 4, 62.0)
     else:
         lowest = 0
         for a, k in legs:
@@ -210,6 +242,7 @@ def render(pose, blink=False):
     c.head(hc, 8.6, 10.4)
     hn_near = draw_arm(*pose["arm_near"], 1.0)
     c.finish()
+    c.hat(hc, u, pr, 8.6, 10.4, -7.0)
 
     if blink:
         d.line([sc((hc[0] + 1.5, hc[1] - 0.5)), sc((hc[0] + 8, hc[1] - 3))], fill=C_INK, width=int(1.6 * SS))
@@ -301,6 +334,7 @@ def render_front(i):
     hc = (cx, neck_y - 9.0)
     c.head(hc, 9.0, 10.6)
     c.finish()
+    c.hat(hc, (0.0, -1.0), (1.0, 0.0), 9.0, 10.6, 8.0)
     for sx in (-1, 1):
         lens = [(hc[0] + sx * 1.0, hc[1] + 1.6), (hc[0] + sx * 8.3, hc[1] - 3.6),
                 (hc[0] + sx * 8.6, hc[1] + 1.0), (hc[0] + sx * 3.2, hc[1] + 5.4)]
