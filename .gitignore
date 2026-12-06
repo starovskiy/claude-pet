@@ -1,0 +1,5 @@
+usage.json
+err.txt
+pet.pid
+__pycache__/
+*.pyc
